@@ -39,6 +39,8 @@ cd rag-practice
 %pip install -r requirements-colab.txt
 ```
 
+Если Colab после установки показывает **Restart session**, нажмите эту кнопку. После подключения вернитесь в папку проекта отдельной ячейкой `%cd /content/rag-practice` и переходите к запуску vLLM. Установка и клонирование повторяются только при создании новой виртуальной машины.
+
 3. Запустите сервер vLLM следующей ячейкой. Он загружает закреплённую ревизию Qwen и слушает только локальный адрес. Если процесс остановится, последние строки `vllm.log` появятся в ошибке.
 
 ```python
@@ -98,7 +100,8 @@ import subprocess
 import sys
 from google.colab import userdata
 
-os.environ["GROQ_API_KEY"] = userdata.get("GROQ_API_KEY")
+secret_name = "GROQ_API_KEY"  # Укажите имя секрета в Colab, например "Groq".
+os.environ["GROQ_API_KEY"] = userdata.get(secret_name)
 
 commands = [
     ["rag_practice.generate", "--mode", "groq-zero-shot", "--interval", "3"],
