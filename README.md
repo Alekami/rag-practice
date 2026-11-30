@@ -75,16 +75,28 @@ else:
 4. Сгенерируйте ответы Qwen на все 50 вопросов и посчитайте BLEU и ROUGE-L. Для этого этапа достаточно GPU, ключ Groq понадобится для следующих прогонов.
 
 ```python
-subprocess.run(
-    [sys.executable, "-m", "rag_practice.generate", "--mode", "qwen-zero-shot"],
-    check=True,
-)
+def run_step(module, *args):
+    with subprocess.Popen(
+        [sys.executable, "-u", "-m", module, *args],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+    ) as process:
+        for line in process.stdout:
+            print(line, end="", flush=True)
+        return process.wait()
+
+
+status = run_step("rag_practice.generate", "--mode", "qwen-zero-shot")
+if status:
+    print("Последние строки vllm.log")
+    print("\n".join(log_path.read_text(errors="replace").splitlines()[-25:]))
+    raise RuntimeError(f"Генерация остановилась, код выхода {status}.")
 server.terminate()
 
-subprocess.run(
-    [sys.executable, "-m", "rag_practice.evaluate", "--modes", "qwen-zero-shot", "--without-judge"],
-    check=True,
-)
+status = run_step("rag_practice.evaluate", "--modes", "qwen-zero-shot", "--without-judge")
+if status:
+    raise RuntimeError(f"Оценка остановилась, код выхода {status}.")
 ```
 
 Перейдите к скачиванию результатов, если у вас пока нет ключа Groq.
