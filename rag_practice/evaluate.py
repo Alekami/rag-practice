@@ -91,7 +91,7 @@ def judge_answers(
                         "reference": references[item_id]["answer"],
                         "answer": answers[item_id]["answer"],
                     }
-                    response = chat(
+                    response, finish_reason = chat(
                         client,
                         config["judge_model"],
                         JUDGE_PROMPT,
@@ -99,6 +99,8 @@ def judge_answers(
                         768,
                         response_format=JUDGE_FORMAT,
                     )
+                    if finish_reason != "stop" or not response:
+                        raise ValueError(f"{item_id}: судья не вернул завершённый ответ ({finish_reason}).")
                     judgment = json.loads(response)
                     if not isinstance(judgment, dict):
                         raise ValueError(f"{item_id}: судья не вернул JSON-объект.")
@@ -149,6 +151,9 @@ def evaluate(args: argparse.Namespace) -> None:
     for mode, run in runs.items():
         answers = run["rows"]
         scores = text_metrics(ids, answers, references)
+        scores["truncated_answer_ids"] = [
+            item_id for item_id in ids if answers[item_id].get("finish_reason") == "length"
+        ]
         if not args.without_judge:
             judge_config = {
                 "mode": mode,
@@ -178,6 +183,7 @@ def evaluate(args: argparse.Namespace) -> None:
     for mode, run in report["runs"].items():
         metrics = run["metrics"]
         summary = f"{mode} · BLEU {metrics['bleu']:.2f} · ROUGE-L {metrics['rougeL_f1']:.2f}"
+        summary += f" · достигли лимита {len(metrics['truncated_answer_ids'])}"
         if "judge_mean_0_2" in metrics:
             summary += (
                 f" · судья {metrics['judge_mean_0_2']:.2f}/2"

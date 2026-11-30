@@ -72,13 +72,19 @@ def generate(args: argparse.Namespace) -> None:
                 if documents:
                     context = "\n\n".join(document.page_content for document in documents)
                     message = f"Справочные статьи:\n{context}\n\n{message}"
-                answer = chat(client, model, SYSTEM_PROMPT, message, max_tokens)
+                answer, finish_reason = chat(client, model, SYSTEM_PROMPT, message, max_tokens)
+                if finish_reason not in ("stop", "length"):
+                    raise RuntimeError(f"{item_id}: {model}: генерация остановилась ({finish_reason}).")
                 rows[item_id] = {
                     "answer": answer,
+                    "finish_reason": finish_reason,
                     "article_ids": [document.metadata["article_id"] for document in documents],
                 }
                 write_json(path, checkpoint)
-                print(f"{args.mode} · {index}/{len(ids)} · {item_id}", flush=True)
+                progress = f"{args.mode} · {index}/{len(ids)} · {item_id}"
+                if finish_reason == "length":
+                    progress += " · достигнут лимит токенов"
+                print(progress, flush=True)
                 if args.interval and index < len(ids):
                     time.sleep(args.interval)
         finally:

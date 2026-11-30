@@ -25,7 +25,7 @@ def chat(
     max_tokens: int,
     *,
     response_format: dict | None = None,
-) -> str:
+) -> tuple[str, str]:
     options = {}
     if model.startswith("openai/gpt-oss-"):
         options["reasoning_effort"] = "low"
@@ -51,7 +51,4 @@ def chat(
     if not result.choices:
         raise RuntimeError(f"{model}: пустой список ответов.")
     choice = result.choices[0]
-    content = (choice.message.content or "").strip()
-    if not content or choice.finish_reason != "stop":
-        raise RuntimeError(f"{model}: ответ не завершён ({choice.finish_reason}).")
-    return content
+    return (choice.message.content or "").strip(), choice.finish_reason
