@@ -104,7 +104,7 @@ if status:
 ### Запуск Groq и общая оценка в Colab
 
 1. Создайте ключ в [Groq Console](https://console.groq.com/keys). В левой панели Colab откройте **Секреты** (значок ключа), добавьте `GROQ_API_KEY` и включите **Доступ к блокноту**. Значение хранится в панели секретов.
-2. Запустите два прогона Groq и общую оценку. Положите ранее сохранённый `results/qwen-zero-shot.json` в папку проекта, если вы сменили среду после прогона Qwen.
+2. Запустите два прогона Groq и общую оценку. Положите ранее сохранённый `results/qwen-zero-shot.json` в папку проекта, если вы сменили среду после прогона Qwen. Если секрет в Colab назван `Groq`, укажите `secret_name = "Groq"`. Ключ для скриптов передаётся через `os.environ["GROQ_API_KEY"]`.
 
 ```python
 import os
@@ -121,7 +121,17 @@ commands = [
     ["rag_practice.evaluate", "--interval", "3"],
 ]
 for command in commands:
-    subprocess.run([sys.executable, "-m", *command], check=True)
+    with subprocess.Popen(
+        [sys.executable, "-u", "-m", *command],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+    ) as process:
+        for line in process.stdout:
+            print(line, end="", flush=True)
+        status = process.wait()
+    if status:
+        raise RuntimeError(f"{' '.join(command)} завершился с кодом {status}. Причина указана выше.")
 ```
 
 ### Скачивание результатов из Colab
@@ -175,10 +185,10 @@ python -m rag_practice.evaluate --interval 3
 | Режим | Вопросов в наборе | BLEU | ROUGE-L | Судья, 0–2 | Полностью верные |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | `groq-zero-shot` | 50 | — | — | — | — |
-| `qwen-zero-shot` | 50 | — | — | — | — |
+| `qwen-zero-shot` | 50 | 2,12 | 20,06 | — | — |
 | `groq-rag` | 50 | — | — | — | — |
 
-Таблица ожидает полного прогона моделей с ключом Groq и GPU. Эффект RAG по ответам определяется разницей двух строк Groq после расчёта метрик на одинаковых 50 вопросах.
+Qwen завершила прогон по всем 50 вопросам в Colab. Три ответа достигли лимита генерации. Для сравнения RAG с zero-shot ещё нужны оба прогона Groq и оценки судьи на тех же 50 вопросах.
 
 ### Проверка поиска
 
