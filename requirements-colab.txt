@@ -1,0 +1,2 @@
+-r requirements-rag.txt
+vllm==0.10.2
