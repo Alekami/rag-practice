@@ -8,7 +8,7 @@
 | `qwen-zero-shot` | `Qwen/Qwen2.5-1.5B-Instruct` через vLLM | Вопрос |
 | `groq-rag` | `openai/gpt-oss-20b` через Groq | Вопрос и до трёх найденных статей |
 
-Два прогона Groq используют один системный промпт, одинаковую температуру и лимит ответа. Это позволяет измерить эффект добавления контекста при фиксированной модели. Сравнение с Qwen показывает качество второго zero-shot бейзлайна.
+Оба прогона Groq используют один системный промпт, температуру 0 и лимит генерации 1024 токена. Это позволяет измерить эффект добавления контекста при фиксированной модели. У Qwen температура 0 и лимит 256 токенов.
 
 ## Данные и пайплайн
 
@@ -20,10 +20,10 @@
 
 ## Как запустить
 
-Все команды выполняются из корня репозитория. До слияния PR клонируйте ветку решения.
+Все команды выполняются из корня репозитория.
 
 ```bash
-git clone --branch rag-experiment https://github.com/Alekami/rag-practice.git
+git clone https://github.com/Alekami/rag-practice.git
 cd rag-practice
 ```
 
@@ -34,7 +34,7 @@ cd rag-practice
 
 ```python
 !nvidia-smi
-!git clone --branch rag-experiment https://github.com/Alekami/rag-practice.git /content/rag-practice
+!git clone https://github.com/Alekami/rag-practice.git /content/rag-practice
 %cd /content/rag-practice
 %pip install -r requirements-colab.txt
 ```
