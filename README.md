@@ -20,7 +20,7 @@
 
 ## Как запустить
 
-Все команды выполняются из корня репозитория.
+Все команды выполняются из корня репозитория. Примеры ниже сохраняют новый прогон в `runs/`. Для повторного расчёта метрик на опубликованных ответах и сохранённых оценках установите `requirements.txt` и выполните `python -m rag_practice.evaluate --results-dir results`. Для этого ключ Groq не нужен.
 
 ```bash
 git clone https://github.com/Alekami/rag-practice.git
@@ -87,14 +87,14 @@ def run_step(module, *args):
         return process.wait()
 
 
-status = run_step("rag_practice.generate", "--mode", "qwen-zero-shot")
+status = run_step("rag_practice.generate", "--mode", "qwen-zero-shot", "--output-dir", "runs")
 if status:
     print("Последние строки vllm.log")
     print("\n".join(log_path.read_text(errors="replace").splitlines()[-25:]))
     raise RuntimeError(f"Генерация остановилась, код выхода {status}.")
 server.terminate()
 
-status = run_step("rag_practice.evaluate", "--modes", "qwen-zero-shot", "--without-judge")
+status = run_step("rag_practice.evaluate", "--modes", "qwen-zero-shot", "--without-judge", "--results-dir", "runs")
 if status:
     raise RuntimeError(f"Оценка остановилась, код выхода {status}.")
 ```
@@ -104,7 +104,7 @@ if status:
 ### Запуск Groq и общая оценка в Colab
 
 1. Создайте ключ в [Groq Console](https://console.groq.com/keys). В левой панели Colab откройте **Секреты** (значок ключа), добавьте `GROQ_API_KEY` и включите **Доступ к блокноту**. Значение хранится в панели секретов.
-2. Запустите два прогона Groq и общую оценку. Положите ранее сохранённый `results/qwen-zero-shot.json` в папку проекта, если вы сменили среду после прогона Qwen. Если секрет в Colab назван `Groq`, укажите `secret_name = "Groq"`. Ключ для скриптов передаётся через `os.environ["GROQ_API_KEY"]`.
+2. Запустите два прогона Groq и общую оценку. Если вы сменили среду после прогона Qwen, восстановите ранее сохранённый файл `runs/qwen-zero-shot.json` в каталоге проекта. Если секрет в Colab назван `Groq`, укажите `secret_name = "Groq"`. Ключ для скриптов передаётся через `os.environ["GROQ_API_KEY"]`.
 
 ```python
 import os
@@ -116,9 +116,9 @@ secret_name = "GROQ_API_KEY"  # Укажите имя секрета в Colab, �
 os.environ["GROQ_API_KEY"] = userdata.get(secret_name)
 
 commands = [
-    ["rag_practice.generate", "--mode", "groq-zero-shot", "--interval", "3"],
-    ["rag_practice.generate", "--mode", "groq-rag", "--interval", "12"],
-    ["rag_practice.evaluate", "--interval", "3"],
+    ["rag_practice.generate", "--mode", "groq-zero-shot", "--interval", "3", "--output-dir", "runs"],
+    ["rag_practice.generate", "--mode", "groq-rag", "--interval", "12", "--output-dir", "runs"],
+    ["rag_practice.evaluate", "--interval", "3", "--results-dir", "runs"],
 ]
 for command in commands:
     with subprocess.Popen(
@@ -136,13 +136,13 @@ for command in commands:
 
 ### Скачивание результатов из Colab
 
-Выполните эту ячейку после прогона Qwen или полного эксперимента. Чтобы продолжить после сброса среды, восстановите из архива папку `results/` в каталоге проекта.
+Выполните эту ячейку после прогона Qwen или полного эксперимента. Чтобы продолжить после сброса среды, восстановите из архива папку `runs/` в каталоге проекта.
 
 ```python
 from shutil import make_archive
 from google.colab import files
 
-archive = make_archive("/content/rag-results", "zip", base_dir="results")
+archive = make_archive("/content/rag-results", "zip", base_dir="runs")
 files.download(archive)
 ```
 
@@ -157,18 +157,18 @@ python -m pip install -r requirements-rag.txt
 read -rsp 'Groq API key: ' GROQ_API_KEY
 export GROQ_API_KEY
 printf '\n'
-python -m rag_practice.generate --mode groq-zero-shot --interval 3
-python -m rag_practice.generate --mode groq-rag --interval 12
+python -m rag_practice.generate --mode groq-zero-shot --interval 3 --output-dir runs
+python -m rag_practice.generate --mode groq-rag --interval 12 --output-dir runs
 ```
 
 На Linux с NVIDIA GPU и драйвером для CUDA 12.8 установите `requirements-colab.txt` и запустите `python -m rag_practice.serve_qwen` в отдельном терминале. В той же папке с активным виртуальным окружением запустите Qwen и оценку.
 
 ```bash
-python -m rag_practice.generate --mode qwen-zero-shot
-python -m rag_practice.evaluate --interval 3
+python -m rag_practice.generate --mode qwen-zero-shot --output-dir runs
+python -m rag_practice.evaluate --interval 3 --results-dir runs
 ```
 
-Если Qwen запускался в Colab, перенесите `results/qwen-zero-shot.json` в локальный `results/`. Для оценки двух прогонов Groq до запуска Qwen предусмотрена команда `python -m rag_practice.evaluate --modes groq-zero-shot groq-rag --interval 3`.
+Если Qwen запускался в Colab, перенесите `runs/qwen-zero-shot.json` в локальный `runs/`. Для оценки двух прогонов Groq до запуска Qwen выполните `python -m rag_practice.evaluate --modes groq-zero-shot groq-rag --interval 3 --results-dir runs`.
 
 Для быстрой проверки передайте `--limit 3` скриптам генерации и оценки. После прерывания повторите ту же команду с тем же каталогом. Сохранённые ответы и оценки используются повторно. При смене модели или `--top-k` используйте новый каталог с `--output-dir` при генерации и `--results-dir` при оценке. При HTTP 429 увеличьте `--interval` или дождитесь сброса квоты. Если vLLM не запустился, проверьте `nvidia-smi` и `vllm.log`. Для T4 скрипт использует FP16 и движок V0.
 
@@ -178,7 +178,12 @@ python -m rag_practice.evaluate --interval 3
 - **ROUGE-L F1** — средний F1 на основе наибольшей общей подпоследовательности токенов, шкала 0–100. Порядок токенов учитывается, кириллица сохраняется.
 - **LLM-as-judge** — отдельная модель `openai/gpt-oss-120b` видит вопрос, эталон и ответ. Оценка 2 означает фактически верный полный ответ, 1 — частично верный, 0 — неверный или без ответа. Отчёт показывает среднюю оценку и долю ответов с оценкой 2. Стоит вручную разобрать случаи расхождения судьи и эталона, особенно когда меняется один числовой факт.
 
-Агрегаты и ROUGE-L по вопросам сохраняются в `results/report.json`, ответы — в `results/<режим>.json`, оценки и пояснения судьи — в `results/judgments/`. Для расчёта только текстовых метрик передайте `--without-judge`. В этом режиме создаётся `results/text_metrics.json`.
+Исходный прогон Colab опубликован в `results/`:
+
+- [Итоговый отчёт](results/report.json) с агрегатами и ROUGE-L по каждому вопросу.
+- Ответы моделей для [Groq zero-shot](results/groq-zero-shot.json), [Qwen zero-shot](results/qwen-zero-shot.json) и [Groq RAG](results/groq-rag.json). Ответы RAG содержат идентификаторы найденных статей.
+- [Оценки и пояснения судьи по каждому ответу](results/judgments).
+- [Текстовые метрики отдельного прогона Qwen](results/text_metrics.json), рассчитанные с флагом `--without-judge`.
 
 Если генерация достигает лимита токенов, скрипт сохраняет выданный текст с отметкой `finish_reason: length` и продолжает прогон. Метрики учитывают этот текст, а отчёт перечисляет идентификаторы таких ответов в `truncated_answer_ids`.
 
